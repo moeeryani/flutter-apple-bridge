@@ -1,0 +1,30 @@
+Flutter Apple Bridge
+Copyright 2025 Mohammed and the Flutter Apple Bridge Contributors
+
+This product includes software developed by:
+- The pymobiledevice3 contributors (https://github.com/doronz88/pymobiledevice3)
+- The tidevice3 contributors (https://github.com/codeskyblue/tidevice3)
+- The zsign contributors (https://github.com/zhlynn/zsign)
+- The libimobiledevice project (https://libimobiledevice.org)
+- The Flutter team at Google (https://flutter.dev)
+
+These dependencies are not modified or distributed as part of this work,
+but are invoked as external tools at runtime.
+
+Each dependency is licensed under its own terms:
+- pymobiledevice3: GPL-3.0
+- tidevice3: MIT
+- zsign: BSD-3-Clause (original) / MIT (xtool fork)
+- libimobiledevice: LGPL-2.1
+- Flutter: BSD-3-Clause
+
+For full license texts of dependencies, please refer to their respective
+repositories.
+
+---
+
+This project is built with the principle that iOS development tools
+should be accessible to developers worldwide, regardless of geography
+or economic circumstances.
+
+🇸🇦 Built with care from the Arab world, for the world.

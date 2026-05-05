@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 General Discussion
+    url: https://github.com/[org]/[repo]/discussions
+    about: Have a question or want to discuss something? Open a Discussion instead.
+  - name: 🌍 Translation Help
+    url: https://github.com/[org]/[repo]/discussions/categories/translations
+    about: Want to help translate FAB to your language?
+  - name: 🛡️ Security Vulnerability
+    url: https://github.com/[org]/[repo]/security/advisories/new
+    about: Report security issues privately, please.

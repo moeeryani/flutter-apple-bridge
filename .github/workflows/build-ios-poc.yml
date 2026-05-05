@@ -1,0 +1,154 @@
+name: Build iOS App (PoC)
+
+# This workflow is for the Proof of Concept phase.
+# It builds an unsigned iOS IPA from a Flutter project on a macOS runner.
+# The IPA is then signed locally on Windows by the FAB tool.
+
+on:
+  # Triggered manually by the FAB tool via GitHub API
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: 'Build ID (sent by FAB tool)'
+        required: true
+        type: string
+      flutter_version:
+        description: 'Flutter version to use'
+        required: false
+        default: '3.24.0'
+        type: string
+      build_mode:
+        description: 'Build mode (debug for hot reload, release for production)'
+        required: false
+        default: 'debug'
+        type: choice
+        options:
+          - debug
+          - profile
+          - release
+
+  # Also allow push for testing during PoC
+  push:
+    branches: [main, develop]
+    paths:
+      - 'example/**'
+      - '.github/workflows/build-ios-poc.yml'
+
+jobs:
+  build-ios:
+    name: Build iOS IPA
+    runs-on: macos-14  # Apple M1 runner
+    timeout-minutes: 30
+
+    steps:
+      # -----------------------------------------------------------------------
+      # 1. Checkout the code
+      # -----------------------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # -----------------------------------------------------------------------
+      # 2. Setup Flutter
+      # -----------------------------------------------------------------------
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ github.event.inputs.flutter_version || '3.24.0' }}
+          channel: 'stable'
+          cache: true
+
+      - name: Verify Flutter installation
+        run: |
+          flutter --version
+          flutter doctor -v
+
+      # -----------------------------------------------------------------------
+      # 3. Cache strategies (massive build time saver)
+      # -----------------------------------------------------------------------
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            example/ios/Pods
+            ~/Library/Caches/CocoaPods
+            ~/.cocoapods
+          key: ${{ runner.os }}-pods-${{ hashFiles('**/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Cache Pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Cache Xcode DerivedData
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: ${{ runner.os }}-derived-${{ hashFiles('example/ios/**/*.swift', 'example/ios/**/*.m') }}
+          restore-keys: |
+            ${{ runner.os }}-derived-
+
+      # -----------------------------------------------------------------------
+      # 4. Get Flutter dependencies
+      # -----------------------------------------------------------------------
+      - name: Flutter pub get
+        working-directory: ./example
+        run: flutter pub get
+
+      # -----------------------------------------------------------------------
+      # 5. Install CocoaPods dependencies
+      # -----------------------------------------------------------------------
+      - name: Install CocoaPods
+        working-directory: ./example/ios
+        run: |
+          pod install --repo-update
+          ls -la
+
+      # -----------------------------------------------------------------------
+      # 6. Build the iOS IPA (unsigned - we'll sign on Windows)
+      # -----------------------------------------------------------------------
+      - name: Build iOS IPA (unsigned)
+        working-directory: ./example
+        run: |
+          flutter build ipa \
+            --${{ github.event.inputs.build_mode || 'debug' }} \
+            --no-codesign \
+            --verbose
+
+      # -----------------------------------------------------------------------
+      # 7. Verify the IPA was created
+      # -----------------------------------------------------------------------
+      - name: Verify IPA artifact
+        working-directory: ./example
+        run: |
+          ls -la build/ios/ipa/
+          file build/ios/ipa/*.ipa
+          echo "✅ IPA built successfully"
+
+      # -----------------------------------------------------------------------
+      # 8. Upload the IPA as a workflow artifact
+      # -----------------------------------------------------------------------
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fab-ipa-${{ github.event.inputs.build_id || github.run_id }}
+          path: example/build/ios/ipa/*.ipa
+          retention-days: 7
+          if-no-files-found: error
+
+      # -----------------------------------------------------------------------
+      # 9. Output build metadata (for FAB tool to consume)
+      # -----------------------------------------------------------------------
+      - name: Output build summary
+        if: always()
+        run: |
+          echo "## 🎉 Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **Build ID:** ${{ github.event.inputs.build_id || github.run_id }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Flutter Version:** ${{ github.event.inputs.flutter_version || '3.24.0' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Build Mode:** ${{ github.event.inputs.build_mode || 'debug' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Runner:** macos-14 (Apple M1)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status:** ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
