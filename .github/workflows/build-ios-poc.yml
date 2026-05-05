@@ -15,7 +15,7 @@ on:
       flutter_version:
         description: 'Flutter version to use'
         required: false
-        default: '3.24.0'
+        default: '3.32.8'
         type: string
       build_mode:
         description: 'Build mode (debug for hot reload, release for production)'
@@ -53,7 +53,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ github.event.inputs.flutter_version || '3.24.0' }}
+          flutter-version: ${{ github.event.inputs.flutter_version || '3.32.8' }}
           channel: 'stable'
           cache: true
 
@@ -148,7 +148,7 @@ jobs:
         run: |
           echo "## 🎉 Build Summary" >> $GITHUB_STEP_SUMMARY
           echo "- **Build ID:** ${{ github.event.inputs.build_id || github.run_id }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Flutter Version:** ${{ github.event.inputs.flutter_version || '3.24.0' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Flutter Version:** ${{ github.event.inputs.flutter_version || '3.32.8' }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Build Mode:** ${{ github.event.inputs.build_mode || 'debug' }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Runner:** macos-14 (Apple M1)" >> $GITHUB_STEP_SUMMARY
           echo "- **Status:** ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
